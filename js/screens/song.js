@@ -7,6 +7,8 @@ import { SONGS } from '../core/songs.js';
 import { createSongPlayer } from '../core/songplayer.js';
 import { staffUnlocked } from '../core/progress.js';
 import { solfege, colorOf } from '../core/notes.js';
+import { createHand } from '../ui/hand.js';
+import { fingerFor } from '../core/fingering.js';
 
 const GUIDES = [
   { id: 'names', label: '계이름', needsStaff: false },
@@ -52,6 +54,9 @@ export function mount(root, ctx) {
     const player = createSongPlayer(song.notes);
     const real = ctx.settings.mode === 'real';
     const showKeyHint = guide !== 'staff';
+    const fingers = ctx.settings.fingers ? fingerFor(song.notes) : null;
+    const handBox = fingers ? h('div', { class: 'hand-box' }) : null;
+    const hand = handBox ? createHand(handBox) : null;
     let listening = null; // 듣기 중이면 타이머 id
     let auto = null;
     body.textContent = '';
@@ -66,7 +71,7 @@ export function mount(root, ctx) {
         h('div', { class: 'song-name' }, song.title),
         listenBtn, autoBtn,
         h('button', { class: 'btn', 'data-act': 'restart', onclick: restart }, '↺ 처음부터')),
-      guideEl,
+      put(h('div', { class: 'guide-row' }), guideEl, handBox),
       real ? h('div', { class: 'real-tip' }, '피아노로 치고, 화면을 누르면 다음 음으로 넘어가요.') : null,
       kbHost,
     );
@@ -81,7 +86,7 @@ export function mount(root, ctx) {
       guideEl.append(...chips);
     } else {
       staff = createStaff(guideEl);
-      staff.setNotes(song.notes, { labels: guide === 'both', colors: guide === 'both', meter: song.meter });
+      staff.setNotes(song.notes, { labels: guide === 'both', colors: guide === 'both', meter: song.meter, fingers: guide === 'both' ? fingers : null });
       inner.add(() => staff.destroy());
     }
     const panel = createKeyPanel(kbHost, ctx, { start: 60, labels: true, interactive: !real });
@@ -100,7 +105,13 @@ export function mount(root, ctx) {
       setCurrent(player.index);
       panel.keyboard.clearHighlight();
       body.dataset.target = player.current ? player.current.midi : '';
-      if (player.current && (showKeyHint || real)) panel.keyboard.highlight(player.current.midi, 'target');
+      const hinted = player.current && (showKeyHint || real);
+      if (hinted) panel.keyboard.highlight(player.current.midi, 'target');
+      // 손가락 안내: 건반 위 번호표(건반 힌트가 있을 때만)와 손 그림
+      const finger = fingers && player.current ? fingers[player.index] : null;
+      panel.keyboard.showFinger(hinted ? player.current.midi : null, finger);
+      hand?.show(finger);
+      body.dataset.finger = finger ?? '';
     }
 
     function restart() {

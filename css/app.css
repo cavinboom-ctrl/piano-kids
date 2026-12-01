@@ -259,3 +259,27 @@ button:disabled { opacity: .35; }
 
 /* 자유 연주에서는 지난 음표를 흐리게 하지 않는다 */
 [data-route="free"] .staff-note.done { opacity: 1; }
+
+/* 손가락 안내 */
+.kb-key.black { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 1.5vh; }
+.kb-finger.now { background: var(--accent); width: 6.4vh; height: 6.4vh; font-size: 3.8vh; box-shadow: 0 0 0 4px #fff; animation: pop 1s ease-in-out infinite; }
+.kb-key.has-now .kb-finger:not(.now) { display: none; }
+.hand-box { flex: none; width: 17vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hand svg { display: block; width: 100%; height: 15vh; }
+.hand-palm, .hand-palm-top { fill: #ffd9b3; }
+.hand-palm { stroke: #c9976b; stroke-width: 3; }
+.hand-edge { stroke: #c9976b; stroke-width: 27; stroke-linecap: round; }
+.hand-skin { stroke: #ffd9b3; stroke-width: 21; stroke-linecap: round; }
+.hand-num { font-size: 17px; font-weight: 800; text-anchor: middle; fill: #a9794f; }
+.hand-finger.on .hand-skin { stroke: var(--accent); }
+.hand-finger.on .hand-edge { stroke: #b85a12; }
+.hand-finger.on .hand-num { fill: #fff; }
+.hand-caption { font-size: clamp(13px, 2.3vh, 19px); font-weight: 800; color: var(--accent); white-space: nowrap; }
+.guide-row { flex: 1; min-height: 0; display: flex; align-items: stretch; }
+.guide-row > .staff-box, .guide-row > .names-strip { flex: 1; min-width: 0; }
+.guide-row > .hand-box { margin-right: 2vw; }
+.staff-finger { font-size: 17px; font-weight: 800; text-anchor: middle; fill: #ff8a3d; }
+
+/* 배우기 화면에서는 손 그림을 더 크게 */
+.lesson-head .hand-box { width: 21vh; }
+.lesson-head .hand svg { height: 19vh; }

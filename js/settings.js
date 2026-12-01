@@ -11,6 +11,8 @@ const defaults = () => ({
   mute: false, // 실제 피아노 모드에서 화면 건반 소리 끄기
   pxPerMm: null, // null이면 화면 폭에서 계산
   unlockAll: false,
+  fingers: true, // 손가락 안내 보기
+  realSize: false, // 태블릿 모드에서도 건반을 실제 크기로
 });
 
 export function loadSettings(storage) {
@@ -19,7 +21,7 @@ export function loadSettings(storage) {
     const data = JSON.parse(storage.getItem(SETTINGS_KEY) || 'null');
     if (data && typeof data === 'object') {
       if (data.mode === 'real' || data.mode === 'tablet') s.mode = data.mode;
-      for (const k of ['english', 'voice', 'mute', 'unlockAll']) {
+      for (const k of ['english', 'voice', 'mute', 'unlockAll', 'fingers', 'realSize']) {
         if (typeof data[k] === 'boolean') s[k] = data[k];
       }
       if (Number.isFinite(data.pxPerMm) && data.pxPerMm > 1 && data.pxPerMm < 30) s.pxPerMm = data.pxPerMm;

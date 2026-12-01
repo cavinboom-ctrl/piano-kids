@@ -13,6 +13,7 @@ export function createKeyboard(el, options = {}) {
   const keys = new Map(); // 음 → 건반 요소
   const pointers = new Map(); // 손가락 → 누르고 있는 음(없으면 null)
   const blinkTimers = new Map();
+  let nowBadge = null; // 지금 쓸 손가락 번호표
   el.classList.add('kb');
 
   function keyEl(midi, kind) {
@@ -35,6 +36,7 @@ export function createKeyboard(el, options = {}) {
     releaseAll();
     el.textContent = '';
     keys.clear();
+    nowBadge = null;
     el.classList.toggle('no-labels', !o.labels);
     el.classList.toggle('guide-only', !o.interactive);
     const inner = h('div', { class: 'kb-inner' });
@@ -138,6 +140,17 @@ export function createKeyboard(el, options = {}) {
       void key.offsetWidth; // 애니메이션 다시 시작
       key.classList.add('blink');
       blinkTimers.set(midi, setTimeout(() => key.classList.remove('blink'), ms));
+    },
+    // 이 건반을 누를 손가락 번호를 크게 보여 준다. n이 없으면 지운다.
+    showFinger(midi, n) {
+      nowBadge?.parentElement?.classList.remove('has-now');
+      nowBadge?.remove();
+      nowBadge = null;
+      const key = keys.get(midi);
+      if (!key || !n) return;
+      nowBadge = h('div', { class: 'kb-finger now' }, String(n));
+      key.classList.add('has-now');
+      key.prepend(nowBadge);
     },
     // 듣기 때 건반이 눌리는 모습만 보여 준다(소리는 내지 않는다).
     flash(midi, ms = 300) {

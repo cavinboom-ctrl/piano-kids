@@ -12,7 +12,7 @@ export function createKeyPanel(parent, ctx, options = {}) {
     start: 60, whiteCount: 8, labels: true, colors: true,
     shiftable: false, minimap: false, interactive: true, fitWidth: false, ...options,
   };
-  const real = ctx.settings.mode === 'real' && !o.fitWidth;
+  const real = (ctx.settings.mode === 'real' || ctx.settings.realSize) && !o.fitWidth;
   const mapEl = h('div', {});
   const kbEl = h('div', {});
   const left = h('button', { class: 'btn round', 'aria-label': '낮은 쪽으로', onclick: () => shift(-12) }, '◀');
@@ -37,7 +37,7 @@ export function createKeyPanel(parent, ctx, options = {}) {
   const keyboard = createKeyboard(kbEl, {
     start, whiteCount, keyWidthPx,
     labels: o.labels, colors: o.colors,
-    english: ctx.settings.english, fingers: real,
+    english: ctx.settings.english, fingers: real && ctx.settings.fingers,
     interactive: o.interactive,
   });
   minimap?.setWindow(start, whiteCount);

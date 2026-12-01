@@ -6,6 +6,7 @@ import { pickQuestion, createRound } from '../js/core/quiz.js';
 import { createProgress, staffUnlocked, PROGRESS_KEY } from '../js/core/progress.js';
 import { createSongPlayer } from '../js/core/songplayer.js';
 import * as L from '../js/core/lessons.js';
+import { fingerFor, FINGER_NAMES } from '../js/core/fingering.js';
 
 const memory = (init = {}) => {
   const data = { ...init };
@@ -187,5 +188,44 @@ test('단계 정의는 화면에 그릴 수 있는 범위 안에 있다', () => 
   }
   for (const ls of [...L.KEY_LESSONS, ...L.STAFF_LESSONS]) {
     assert.ok(ls.say.length > 0 && ls.title.length > 0);
+  }
+});
+
+test('손가락 번호: 다섯 손가락 자리', () => {
+  assert.deepEqual(fingerFor([60, 62, 64, 65, 67]), [1, 2, 3, 4, 5]);
+  assert.deepEqual(fingerFor([67, 65, 64, 62, 60]), [5, 4, 3, 2, 1]);
+  assert.deepEqual(fingerFor(parseSong('e d c d e e e')), [3, 2, 1, 2, 3, 3, 3]);
+  assert.deepEqual(fingerFor([]), []);
+  assert.equal(FINGER_NAMES.length, 5);
+});
+
+test('손가락 번호: 다섯 건반을 벗어나면 손을 옮긴다', () => {
+  // 도 도 솔 솔 | 라 라 솔: 라에서 손을 옮긴다
+  assert.deepEqual(fingerFor(parseSong('c c g g a a g')), [1, 1, 5, 5, 5, 5, 4]);
+  assert.deepEqual(fingerFor([60, 72]), [1, 5]);
+  // 내려갈 때도 가까운 자리로: 높은 도(5) 다음 레는 엄지
+  assert.deepEqual(fingerFor([72, 62]), [1, 1]);
+});
+
+test('모든 곡의 손가락 번호는 1~5이고, 같은 자리에서는 건반 하나에 손가락 하나', () => {
+  for (const song of SONGS) {
+    const f = fingerFor(song.notes);
+    assert.equal(f.length, song.notes.length);
+    f.forEach((n, i) => assert.ok(n >= 1 && n <= 5, `${song.title} ${i}: ${n}`));
+    // 이웃한 두 음이 같은 음이면 같은 손가락
+    for (let i = 1; i < f.length; i++) {
+      if (song.notes[i].midi === song.notes[i - 1].midi) assert.equal(f[i], f[i - 1], `${song.title} ${i}`);
+    }
+  }
+});
+
+test('배우기 단계의 손가락 번호는 누를 건반 수와 같다', () => {
+  for (const ls of L.KEY_LESSONS) {
+    if (ls.fingers) {
+      assert.equal(ls.fingers.length, ls.task.length, ls.title);
+      for (const n of ls.fingers) assert.ok(n >= 1 && n <= 5);
+    } else {
+      assert.equal(ls.task.length, 0, `${ls.title}: 누를 건반이 있으면 손가락 번호도 있어야 한다`);
+    }
   }
 });

@@ -2,8 +2,10 @@
 import { h, put, createScope, frame } from '../ui/dom.js';
 import { createKeyPanel } from '../ui/keypanel.js';
 import { createStaff } from '../ui/staff.js';
+import { createHand } from '../ui/hand.js';
 import { onNote } from '../input.js';
 import { KEY_LESSONS, STAFF_LESSONS } from '../core/lessons.js';
+import { fingerFor, FINGER_NAMES } from '../core/fingering.js';
 import { isBlack } from '../core/notes.js';
 
 export function mount(root, ctx, kind = 'keys') {
@@ -13,9 +15,11 @@ export function mount(root, ctx, kind = 'keys') {
     title: kind === 'keys' ? '건반 배우기' : '악보 배우기',
     back: kind === 'keys' ? 'home' : 'staff',
   });
+  const useFingers = ctx.settings.fingers;
 
   let index = Math.min(ctx.progress.state.learn[kind], lessons.length - 1);
   let taskAt = 0;
+  let fingers = []; // 지금 단계의 건반별 손가락 번호
   let panel = null;
   let staff = null;
   let extra = null; // 방금 누른 음(보여 줄 음표가 없는 단계에서)
@@ -26,13 +30,15 @@ export function mount(root, ctx, kind = 'keys') {
   const prev = h('button', { class: 'btn round', 'aria-label': '이전', onclick: () => show(index - 1) }, '◀');
   const next = h('button', { class: 'btn big go', onclick: () => finishOrNext() }, '다음 ▶');
   const again = h('button', { class: 'btn round', 'aria-label': '다시 듣기', onclick: () => ctx.say(lessons[index].say) }, '🔊');
+  const handBox = useFingers ? h('div', { class: 'hand-box' }) : null;
+  const hand = handBox ? createHand(handBox) : null;
   const staffEl = kind === 'staff' ? h('div', { class: 'staff-box' }) : null;
   const kbHost = h('div', { class: 'kb-host' });
 
   if (kind === 'keys') body.classList.add('tall-keys');
   put(body,
     h('div', { class: 'lesson' },
-      h('div', { class: 'lesson-head' }, prev, h('div', { class: 'lesson-text' }, titleEl, sayEl), again, next),
+      put(h('div', { class: 'lesson-head' }), prev, h('div', { class: 'lesson-text' }, titleEl, sayEl), handBox, again, next),
       dots,
     ),
     staffEl,
@@ -56,7 +62,8 @@ export function mount(root, ctx, kind = 'keys') {
     if (!staff) return;
     const notes = shownNotes();
     const list = notes.length ? notes : (extra != null ? [{ midi: extra, beats: 1 }] : []);
-    staff.setNotes(list, { labels: true, colors: true, wide: true });
+    const sameAsTask = notes.length === fingers.length && notes.every((n, i) => n.midi === lesson().task[i]);
+    staff.setNotes(list, { labels: true, colors: true, wide: true, fingers: useFingers && sameAsTask ? fingers : null });
   }
 
   function show(i) {
@@ -65,6 +72,7 @@ export function mount(root, ctx, kind = 'keys') {
     taskAt = 0;
     extra = null;
     const ls = lesson();
+    fingers = ls.fingers || (ls.task.length ? fingerFor(ls.task) : []);
     titleEl.textContent = `${index + 1}. ${ls.title}`;
     sayEl.textContent = ls.say;
     prev.disabled = index === 0;
@@ -78,8 +86,7 @@ export function mount(root, ctx, kind = 'keys') {
       whiteCount: ls.whiteCount ?? 8,
       fitWidth: Boolean(ls.whiteCount),
       minimap: Boolean(ls.whiteCount),
-      // 건반 배우기의 앞 세 단계는 아직 이름을 배우기 전이라 이름표를 숨긴다.
-      labels: kind === 'keys' ? index >= 3 : true,
+      labels: ls.labels !== false,
     });
     if (kind === 'keys') panel.keyboard.highlight(ls.show, 'hint');
     drawStaff();
@@ -90,9 +97,15 @@ export function mount(root, ctx, kind = 'keys') {
 
   function pointAtTask() {
     const ls = lesson();
+    const pending = taskAt < ls.task.length;
     panel.keyboard.clearHighlight('target');
-    if (taskAt < ls.task.length) panel.keyboard.highlight(ls.task[taskAt], 'target');
+    if (pending) panel.keyboard.highlight(ls.task[taskAt], 'target');
     if (staff && ls.task.length) staff.setCurrent(Math.min(taskAt, ls.task.length - 1));
+    // 어느 손가락으로 누를지: 건반 위 번호표와 손 그림
+    const finger = pending ? fingers[taskAt] : null;
+    panel.keyboard.showFinger(pending ? ls.task[taskAt] : null, useFingers ? finger : null);
+    hand?.show(finger ?? (ls.hand === 'all' ? 'all' : null));
+    body.dataset.finger = finger ?? '';
   }
 
   function updateNext() {
@@ -128,6 +141,7 @@ export function mount(root, ctx, kind = 'keys') {
       if (taskAt >= ls.task.length) ctx.say('잘했어요!');
     } else {
       panel.keyboard.blink(ls.task[taskAt]);
+      if (useFingers && fingers[taskAt]) ctx.say(`${fingers[taskAt]}번, ${FINGER_NAMES[fingers[taskAt] - 1]} 손가락이에요.`);
     }
   }));
 

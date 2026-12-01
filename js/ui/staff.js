@@ -44,6 +44,11 @@ function noteGroup(note, index, x, slotStart, slotWidth, opts) {
   if (note.beats === 1.5 || note.beats === 3) {
     g.append(s('circle', { cx: x + 20, cy: step % 2 === 0 ? y - 5 : y, r: 3.2, fill: color }));
   }
+  if (opts.fingers && opts.fingers[index]) {
+    const f = s('text', { x, y: 26, class: 'staff-finger' });
+    f.textContent = String(opts.fingers[index]);
+    g.append(f);
+  }
   if (opts.labels) {
     const t = s('text', { x, y: 192, class: 'staff-label', fill: opts.colors ? color : INK });
     t.textContent = solfege(note.midi);
@@ -68,7 +73,7 @@ export function createStaff(el) {
 
   // notes: {midi, beats}[] 또는 음 번호 배열
   function setNotes(list, options = {}) {
-    const opts = { labels: false, colors: false, meter: 0, wide: false, ...options };
+    const opts = { labels: false, colors: false, meter: 0, wide: false, fingers: null, ...options };
     const notes = list.map((n) => (typeof n === 'number' ? { midi: n, beats: 1 } : n));
     svg.textContent = '';
     groups = [];
