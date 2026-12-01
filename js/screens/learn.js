@@ -5,7 +5,7 @@ import { createStaff } from '../ui/staff.js';
 import { createHand } from '../ui/hand.js';
 import { onNote } from '../input.js';
 import { KEY_LESSONS, STAFF_LESSONS } from '../core/lessons.js';
-import { fingerFor, FINGER_NAMES } from '../core/fingering.js';
+import { fingerFor, handPlacement, FINGER_NAMES } from '../core/fingering.js';
 import { isBlack } from '../core/notes.js';
 
 export function mount(root, ctx, kind = 'keys') {
@@ -101,9 +101,19 @@ export function mount(root, ctx, kind = 'keys') {
     panel.keyboard.clearHighlight('target');
     if (pending) panel.keyboard.highlight(ls.task[taskAt], 'target');
     if (staff && ls.task.length) staff.setCurrent(Math.min(taskAt, ls.task.length - 1));
-    // 어느 손가락으로 누를지: 건반 위 번호표와 손 그림
+    // 어느 손가락으로 누를지: 건반 위 손 모양과 위쪽 손 그림
     const finger = pending ? fingers[taskAt] : null;
-    panel.keyboard.showFinger(pending ? ls.task[taskAt] : null, useFingers ? finger : null);
+    let placement = null;
+    if (useFingers && finger) {
+      const target = ls.task[taskAt];
+      // 검은 건반 단계는 그 단계에서 쓰는 손가락만, 흰 건반은 다섯 손가락을 모두 올려 보여 준다.
+      placement = isBlack(target)
+        ? Object.fromEntries(ls.task.map((m, n) => [fingers[n], m]))
+        : handPlacement(target, finger);
+    } else if (useFingers && kind === 'keys' && ls.hand === 'all') {
+      placement = handPlacement(60, 1); // 손가락 번호·손 모양 단계: 도~솔 위에 손을 올려 보여 준다
+    }
+    panel.keyboard.showHand(placement, finger ?? 'all');
     hand?.show(finger ?? (ls.hand === 'all' ? 'all' : null));
     body.dataset.finger = finger ?? '';
   }

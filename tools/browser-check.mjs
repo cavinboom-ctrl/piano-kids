@@ -160,15 +160,22 @@ try {
   for (let i = 0; i < KEY_LESSONS.length; i++) {
     if (i === 0) await shot('05b-learn-fingers');
     if (KEY_LESSONS[i].title === '다섯 손가락 자리') await shot('06-learn-five');
+    if (KEY_LESSONS[i].title === '다섯 손가락 자리') {
+      // 손 모양이 터치를 막지 않는지: 빛나는 손끝 자리를 그대로 눌러 본다
+      const tip = await js('(() => { const g = document.querySelector(".kh-finger.on text").getBoundingClientRect(); return [g.left + g.width / 2, g.top + g.height / 2]; })()');
+      await tapAt(tip[0], tip[1]);
+      check('건반 위 손 모양은 터치를 막지 않는다(손끝 자리를 눌러도 건반이 눌린다)', (await js('document.querySelector(".kh-finger.on").dataset.finger')) === '2');
+      await js('location.hash = "home"'); await sleep(200); await js('location.hash = "learn"'); await sleep(250);
+    }
     const lesson = KEY_LESSONS[i];
     if (lesson.title === '도 레 미') await tapKey(62); // 틀린 건반을 눌러도 멈추지 않는다
     if (lesson.fingers) {
-      const shown = await js('[document.querySelector(".kb-finger.now")?.textContent, document.querySelector(".hand-finger.on")?.dataset.finger, document.querySelector(".kb-finger.now")?.closest(".kb-key").dataset.midi]');
+      const shown = await js('[document.querySelector(".kh-finger.on")?.dataset.finger, document.querySelector(".hand-finger.on")?.dataset.finger, document.querySelector(".kh-finger.on")?.dataset.midi]');
       check(`${lesson.title}: 첫 건반에 손가락 ${lesson.fingers[0]}번을 건반과 손 그림에 보여 준다`, shown[0] === String(lesson.fingers[0]) && shown[1] === String(lesson.fingers[0]) && shown[2] === String(lesson.task[0]), JSON.stringify(shown));
     } else {
-      check(`${lesson.title}: 손 그림의 다섯 손가락을 모두 보여 준다`, (await js('document.querySelectorAll(".hand-finger.on").length')) === 5);
+      check(`${lesson.title}: 건반 위에 다섯 손가락이 도~솔에 놓인다`, (await js('[...document.querySelectorAll(".kh-finger")].map(g => g.dataset.midi).join()')) === '60,62,64,65,67' && (await js('document.querySelectorAll(".hand-finger.on").length')) === 5);
     }
-    if (lesson.title === '엄지 넣기') { await tapKey(64); check('엄지 넣기: 미 다음 파에 1번 손가락', (await js('document.querySelector(".kb-finger.now").textContent')) === '1'); await shot('06b-learn-thumb'); await tapKey(65); await tap('.btn.go'); await sleep(200); continue; }
+    if (lesson.title === '엄지 넣기') { await tapKey(64); check('엄지 넣기: 미 다음 파에 1번 손가락', (await js('document.querySelector(".kh-finger.on").dataset.finger + ":" + [...document.querySelectorAll(".kh-finger")].map(g => g.dataset.midi).join()')) === '1:65,67,69,71,72'); await shot('06b-learn-thumb'); await tapKey(65); await tap('.btn.go'); await sleep(200); continue; }
     for (const midi of KEY_LESSONS[i].task) await tapKey(midi);
     if (i === KEY_LESSONS.length - 1) await shot('07-learn-last');
     check(`건반 배우기 ${i + 1}단계를 마치면 다음 버튼이 켜진다`, !(await js('document.querySelector(".btn.go").disabled')));
@@ -251,8 +258,8 @@ try {
     const song = SONGS.find((x) => x.id === songId);
     for (let i = 0; i < song.notes.length; i++) {
       if (i === 5) await shot(name);
-      if (i === 0 && guide !== 'staff') { const f = await js('[document.querySelector(".kb-finger.now")?.textContent, document.querySelector(".hand-finger.on")?.dataset.finger]'); check(`노래 치기(${guide}): 첫 음의 손가락을 건반과 손 그림에 보여 준다`, f[0] && f[0] === f[1], JSON.stringify(f)); }
-      if (i === 0 && guide === 'staff') check('악보만: 건반에는 번호표가 없고 손 그림만 보인다', (await js('document.querySelector(".kb-finger.now") === null && document.querySelectorAll(".hand-finger.on").length === 1')));
+      if (i === 0 && guide !== 'staff') { const f = await js('[document.querySelector(".kh-finger.on")?.dataset.finger, document.querySelector(".hand-finger.on")?.dataset.finger]'); check(`노래 치기(${guide}): 첫 음의 손가락을 건반과 손 그림에 보여 준다`, f[0] && f[0] === f[1], JSON.stringify(f)); }
+      if (i === 0 && guide === 'staff') check('악보만: 건반 위에는 손 모양이 없고 위쪽 손 그림만 보인다', (await js('document.querySelector(".kb-hand") === null && document.querySelectorAll(".hand-finger.on").length === 1')));
       if (i === 0 && guide === 'both') check('악보 + 계이름: 음표 위에 손가락 번호가 있다', (await js('document.querySelectorAll(".staff-finger").length')) === song.notes.length);
       if (i === 2) await tapKey(song.notes[i].midi === 60 ? 62 : 60); // 틀린 음은 제자리
       await tapKey(song.notes[i].midi);
@@ -273,8 +280,8 @@ try {
   await tap('[data-mode="real"]'); await sleep(250);
   check('실제 피아노 모드로 바뀐다', (await js('window.__piano.settings.mode')) === 'real');
   await open('song'); await tap('[data-song="airplane"]'); await sleep(200);
-  const real = await js('(() => { const k = document.querySelector(".kb-key.white").getBoundingClientRect(); return { w: k.width, fingers: document.querySelectorAll(".kb-finger:not(.now)").length, n: document.querySelectorAll(".kb-key.white").length }; })()');
-  check('실제 크기 건반: 폭 23.5mm, 손가락 번호 5개', Math.abs(real.w - 23.5 * 1280 / 237) < 1 && real.fingers === 5, JSON.stringify(real));
+  const real = await js('(() => { const k = document.querySelector(".kb-key.white").getBoundingClientRect(); return { w: k.width, fingers: document.querySelectorAll(".kh-finger").length, n: document.querySelectorAll(".kb-key.white").length }; })()');
+  check('실제 크기 건반: 폭 23.5mm, 건반 위 손가락 5개', Math.abs(real.w - 23.5 * 1280 / 237) < 1 && real.fingers === 5, JSON.stringify(real));
   await shot('26-real-song');
   const [nx, ny] = await center('.names-strip');
   for (let i = 0; i < 4; i++) await tapAt(nx, ny);
@@ -283,7 +290,7 @@ try {
   await open('settings'); await tap('[data-mode="tablet"]'); await sleep(250);
 
   await js('window.__piano.settings.fingers = false'); await open('home'); await open('learn');
-  check('손가락 안내를 끄면 손 그림과 번호표가 없다', await js('document.querySelector(".hand") === null && document.querySelector(".kb-finger.now") === null'));
+  check('손가락 안내를 끄면 손 그림과 건반 위 손 모양이 없다', await js('document.querySelector(".hand") === null && document.querySelector(".kb-hand") === null'));
   await js('window.__piano.settings.fingers = true; window.__piano.settings.realSize = true'); await open('home'); await open('song'); await tap('[data-song="airplane"]'); await sleep(200);
   const rs = await js('(() => { const k = document.querySelector(".kb-key.white").getBoundingClientRect(); return k.width; })()');
   await tapKey(64);

@@ -8,7 +8,7 @@ import { createSongPlayer } from '../core/songplayer.js';
 import { staffUnlocked } from '../core/progress.js';
 import { solfege, colorOf } from '../core/notes.js';
 import { createHand } from '../ui/hand.js';
-import { fingerFor } from '../core/fingering.js';
+import { fingerFor, handPlacement } from '../core/fingering.js';
 
 const GUIDES = [
   { id: 'names', label: '계이름', needsStaff: false },
@@ -107,9 +107,9 @@ export function mount(root, ctx) {
       body.dataset.target = player.current ? player.current.midi : '';
       const hinted = player.current && (showKeyHint || real);
       if (hinted) panel.keyboard.highlight(player.current.midi, 'target');
-      // 손가락 안내: 건반 위 번호표(건반 힌트가 있을 때만)와 손 그림
+      // 손가락 안내: 건반 위 손 모양(건반 힌트가 있을 때만)과 위쪽 손 그림
       const finger = fingers && player.current ? fingers[player.index] : null;
-      panel.keyboard.showFinger(hinted ? player.current.midi : null, finger);
+      panel.keyboard.showHand(hinted && finger ? handPlacement(player.current.midi, finger) : null, finger);
       hand?.show(finger);
       body.dataset.finger = finger ?? '';
     }
@@ -187,6 +187,7 @@ export function mount(root, ctx) {
       ctx.progress.addStars(earned);
       refreshStars();
       panel.keyboard.clearHighlight();
+      panel.keyboard.showHand(null);
       setCurrent(song.notes.length);
       const overlay = h('div', { class: 'overlay' },
         h('div', { class: 'result' },

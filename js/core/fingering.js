@@ -1,5 +1,5 @@
 // 오른손 손가락 번호. 1=엄지 … 5=새끼.
-import { staffStep } from './notes.js';
+import { staffStep, midiFromStaffStep } from './notes.js';
 
 export const FINGER_NAMES = ['엄지', '검지', '가운데', '약지', '새끼'];
 
@@ -28,5 +28,13 @@ export function fingerFor(notes) {
     if (thumb === null || w[i] < thumb || w[i] > thumb + 4) thumb = place(i, thumb);
     out.push(w[i] - thumb + 1);
   }
+  return out;
+}
+
+// 흰 건반 midi를 finger번 손가락으로 누를 때 다섯 손가락이 놓이는 건반. { 1: 엄지의 건반, … 5: 새끼의 건반 }
+export function handPlacement(midi, finger) {
+  const thumb = staffStep(midi) - finger + 1;
+  const out = {};
+  for (let f = 1; f <= 5; f++) out[f] = midiFromStaffStep(thumb + f - 1);
   return out;
 }

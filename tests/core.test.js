@@ -6,7 +6,7 @@ import { pickQuestion, createRound } from '../js/core/quiz.js';
 import { createProgress, staffUnlocked, PROGRESS_KEY } from '../js/core/progress.js';
 import { createSongPlayer } from '../js/core/songplayer.js';
 import * as L from '../js/core/lessons.js';
-import { fingerFor, FINGER_NAMES } from '../js/core/fingering.js';
+import { fingerFor, handPlacement, FINGER_NAMES } from '../js/core/fingering.js';
 
 const memory = (init = {}) => {
   const data = { ...init };
@@ -228,4 +228,11 @@ test('배우기 단계의 손가락 번호는 누를 건반 수와 같다', () =
       assert.equal(ls.task.length, 0, `${ls.title}: 누를 건반이 있으면 손가락 번호도 있어야 한다`);
     }
   }
+});
+
+test('손 자리: 누르는 손가락에 맞춰 다섯 손가락이 이웃한 흰 건반에 놓인다', () => {
+  assert.deepEqual(handPlacement(60, 1), { 1: 60, 2: 62, 3: 64, 4: 65, 5: 67 });
+  assert.deepEqual(handPlacement(64, 3), { 1: 60, 2: 62, 3: 64, 4: 65, 5: 67 });
+  assert.deepEqual(handPlacement(65, 1), { 1: 65, 2: 67, 3: 69, 4: 71, 5: 72 });
+  assert.deepEqual(handPlacement(72, 5), { 1: 65, 2: 67, 3: 69, 4: 71, 5: 72 });
 });

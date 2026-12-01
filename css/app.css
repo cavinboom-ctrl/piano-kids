@@ -283,3 +283,14 @@ button:disabled { opacity: .35; }
 /* 배우기 화면에서는 손 그림을 더 크게 */
 .lesson-head .hand-box { width: 21vh; }
 .lesson-head .hand svg { height: 19vh; }
+
+/* 건반 위 손 모양 */
+.kb-hand { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 3; opacity: .94; }
+.kh-edge { stroke: #c9976b; stroke-linecap: round; }
+.kh-skin { stroke: #ffd9b3; stroke-linecap: round; }
+.kh-palm { fill: #ffd9b3; stroke: #c9976b; stroke-width: 3; }
+.kh-num { font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: #a9794f; }
+.kh-finger.on .kh-skin { stroke: var(--accent); }
+.kh-finger.on .kh-edge { stroke: #b85a12; }
+.kh-finger.on .kh-num { fill: #fff; }
+.kh-ring { fill: none; stroke: #fff; stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: pop 1s ease-in-out infinite; }

@@ -37,7 +37,7 @@ export function createKeyPanel(parent, ctx, options = {}) {
   const keyboard = createKeyboard(kbEl, {
     start, whiteCount, keyWidthPx,
     labels: o.labels, colors: o.colors,
-    english: ctx.settings.english, fingers: real && ctx.settings.fingers,
+    english: ctx.settings.english, fingers: false, // 손가락은 건반 위 손 모양으로 보여 준다
     interactive: o.interactive,
   });
   minimap?.setWindow(start, whiteCount);

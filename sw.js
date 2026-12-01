@@ -1,5 +1,5 @@
 // 오프라인 저장. 파일을 고치면 VERSION을 바꿔야 태블릿이 새로 받는다.
-const VERSION = 'piano-kids-v2';
+const VERSION = 'piano-kids-v3';
 
 const NOTES = ['A0', 'C8'];
 for (let oct = 1; oct <= 7; oct++) for (const n of ['C', 'Eb', 'Gb', 'A']) NOTES.push(n + oct);
