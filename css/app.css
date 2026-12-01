@@ -284,13 +284,24 @@ button:disabled { opacity: .35; }
 .lesson-head .hand-box { width: 21vh; }
 .lesson-head .hand svg { height: 19vh; }
 
-/* 건반 위 손 모양 */
-.kb-hand { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 3; opacity: .94; }
+/* 건반 위 손 모양: 안내용 작은 손과 같은 그림체 */
+.kb-inner { overflow: hidden; }
+.kb-hand { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 3; filter: drop-shadow(0 4px 5px rgba(60, 40, 20, .25)); }
+.kb-label { position: relative; z-index: 4; } /* 이름표는 손 위에 보이게 */
+.kh-palm { fill: #ffd9b3; stroke: #c9976b; stroke-width: 3.5; }
+.kh-palm-top { fill: #ffd9b3; }
 .kh-edge { stroke: #c9976b; stroke-linecap: round; }
 .kh-skin { stroke: #ffd9b3; stroke-linecap: round; }
-.kh-palm { fill: #ffd9b3; stroke: #c9976b; stroke-width: 3; }
-.kh-num { font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: #a9794f; }
+.kh-body { opacity: .6; }
+.kh-num { font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: #7a4f2a; paint-order: stroke; stroke: rgba(255, 255, 255, .75); stroke-width: 5; stroke-linejoin: round; }
 .kh-finger.on .kh-skin { stroke: var(--accent); }
 .kh-finger.on .kh-edge { stroke: #b85a12; }
-.kh-finger.on .kh-num { fill: #fff; }
-.kh-ring { fill: none; stroke: #fff; stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: pop 1s ease-in-out infinite; }
+.kh-num.on { fill: #fff; stroke: rgba(184, 90, 18, .9); }
+.kh-ring { fill: none; stroke: #fff; stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: pop 1s ease-in-out infinite; }
+
+/* 배우기 화면에서는 손 그림을 더 크게 */
+.lesson-head .hand-box { width: 21vh; }
+.lesson-head .hand svg { height: 19vh; }
+
+/* 노래 치기: 손 안내가 있을 때 건반을 길게 */
+.mid-keys .kb, .mid-keys .keypanel.real .kb { height: 48vh; }

@@ -29,6 +29,7 @@ export function mount(root, ctx) {
     game?.();
     game = null;
     body.textContent = '';
+    body.classList.remove('mid-keys');
     const tabs = h('div', { class: 'tabs' }, GUIDES.map((g) => {
       const locked = g.needsStaff && !staffOpen;
       return h('button', {
@@ -60,6 +61,7 @@ export function mount(root, ctx) {
     let listening = null; // 듣기 중이면 타이머 id
     let auto = null;
     body.textContent = '';
+    body.classList.toggle('mid-keys', Boolean(fingers)); // 손 그림이 납작해지지 않게 건반을 길게
 
     const listenBtn = h('button', { class: 'btn', 'data-act': 'listen', onclick: () => (listening ? stopListen() : listen()) }, '▶ 듣기');
     const autoBtn = real ? h('button', { class: 'btn', 'data-act': 'auto', onclick: () => (auto ? stopAuto() : startAuto()) }, '▶ 자동') : null;

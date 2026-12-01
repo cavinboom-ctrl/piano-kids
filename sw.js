@@ -1,5 +1,5 @@
 // 오프라인 저장. 파일을 고치면 VERSION을 바꿔야 태블릿이 새로 받는다.
-const VERSION = 'piano-kids-v3';
+const VERSION = 'piano-kids-v4';
 
 const NOTES = ['A0', 'C8'];
 for (let oct = 1; oct <= 7; oct++) for (const n of ['C', 'Eb', 'Gb', 'A']) NOTES.push(n + oct);
@@ -10,7 +10,7 @@ const FILES = [
   'js/main.js', 'js/audio.js', 'js/input.js', 'js/settings.js', 'js/speech.js',
   'js/core/notes.js', 'js/core/songs.js', 'js/core/quiz.js', 'js/core/progress.js',
   'js/core/songplayer.js', 'js/core/lessons.js', 'js/core/fingering.js',
-  'js/ui/dom.js', 'js/ui/keyboard.js', 'js/ui/keypanel.js', 'js/ui/minimap.js', 'js/ui/staff.js', 'js/ui/hand.js',
+  'js/ui/dom.js', 'js/ui/keyboard.js', 'js/ui/keypanel.js', 'js/ui/minimap.js', 'js/ui/staff.js', 'js/ui/hand.js', 'js/ui/handshape.js',
   'js/screens/home.js', 'js/screens/learn.js', 'js/screens/quiz.js', 'js/screens/staffread.js',
   'js/screens/song.js', 'js/screens/free.js', 'js/screens/settings.js',
   ...NOTES.map((n) => `audio/piano/${n}.mp3`),

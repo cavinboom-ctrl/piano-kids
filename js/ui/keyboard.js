@@ -2,10 +2,9 @@
 import { whiteKeys, isBlack, solfege, letter, colorOf } from '../core/notes.js';
 import { noteOn, noteOff } from '../input.js';
 import { h, s } from './dom.js';
+import { drawHand } from './handshape.js';
 
 const FINGERS = { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 }; // 오른손 다섯 손가락 자리
-// 손끝이 닿는 높이(건반 길이에 대한 비율). 검은 건반 아래, 이름표 위.
-const TIP_Y = { 1: 0.7, 2: 0.64, 3: 0.62, 4: 0.64, 5: 0.69 };
 
 export function createKeyboard(el, options = {}) {
   let o = {
@@ -16,6 +15,7 @@ export function createKeyboard(el, options = {}) {
   const pointers = new Map(); // 손가락 → 누르고 있는 음(없으면 null)
   const blinkTimers = new Map();
   let handEl = null; // 건반 위 손 모양
+  let ringTip = null; // 깜빡이는 테두리: { x, y, r, midi } (건반 안쪽 좌표)
   el.classList.add('kb');
 
   function keyEl(midi, kind) {
@@ -39,6 +39,7 @@ export function createKeyboard(el, options = {}) {
     el.textContent = '';
     keys.clear();
     handEl = null;
+    ringTip = null;
     el.classList.toggle('no-labels', !o.labels);
     el.classList.toggle('guide-only', !o.interactive);
     const inner = h('div', { class: 'kb-inner' });
@@ -63,6 +64,11 @@ export function createKeyboard(el, options = {}) {
   }
 
   function keyAt(x, y) {
+    // 손끝 테두리 안은 옆의 검은 건반에 걸쳐도 그 손가락의 건반으로 친다.
+    if (ringTip && ringTip.midi != null && el.firstElementChild) {
+      const box = el.firstElementChild.getBoundingClientRect();
+      if (Math.hypot(x - box.left - ringTip.x, y - box.top - ringTip.y) <= ringTip.r) return ringTip.midi;
+    }
     const target = document.elementFromPoint(x, y);
     const key = target && target.closest ? target.closest('.kb-key') : null;
     return key && el.contains(key) ? Number(key.dataset.midi) : null;
@@ -143,51 +149,37 @@ export function createKeyboard(el, options = {}) {
       key.classList.add('blink');
       blinkTimers.set(midi, setTimeout(() => key.classList.remove('blink'), ms));
     },
-    // 건반 위에 손 모양을 올려 보여 준다. placement: { 손가락 번호: 건반 }, active: 지금 쓸 손가락(또는 'all').
-    // 손가락 하나가 자기 건반 위에 놓이고, 터치는 그대로 건반에 전달된다.
+    // 건반 위에 오른손을 올려 보여 준다. placement: { 손가락 번호: 건반 }, active: 지금 쓸 손가락(또는 'all').
+    // 연주하는 아이의 손처럼 화면 아래에서 올라와 손끝이 각자 자기 건반에 닿는다. 터치는 그대로 건반에 전달된다.
     showHand(placement, active) {
       handEl?.remove();
       handEl = null;
+      ringTip = null;
       const inner = el.firstElementChild;
       if (!placement || !inner) return;
       const H = inner.clientHeight;
       const whiteW = inner.clientWidth / o.whiteCount;
-      const wd = whiteW * 0.34; // 손가락 굵기: 검은 건반 사이 흰 부분에 들어가는 폭
-      const pts = [];
+
+      // 손끝의 가로 위치. 건반이 정해진 손가락은 그 건반 가운데, 나머지는 이웃 손가락에서 흰 건반 한 칸씩.
+      const xs = {};
+      let floor = H * 0.8; // 엄지 끝이 내려올 수 있는 높이: 이름표 바로 위
       for (let f = 1; f <= 5; f++) {
         const key = keys.get(placement[f]);
-        if (!key) continue; // 화면 밖 건반에 놓이는 손가락은 그리지 않는다
-        const black = key.classList.contains('black');
-        const w = black ? Math.min(wd, key.offsetWidth * 0.8) : wd;
-        // 손끝이 이름표를 가리지 않게 이름표 위에서 멈춘다.
+        if (!key) continue;
+        xs[f] = { x: key.offsetLeft + key.offsetWidth / 2, midi: placement[f] };
         const label = key.querySelector('.kb-label');
-        const limit = label ? label.offsetTop - w / 2 - 8 : H;
-        const y = Math.min(H * (black ? 0.4 : TIP_Y[f]), limit);
-        pts.push({ f, midi: placement[f], x: key.offsetLeft + key.offsetWidth / 2, y, w });
+        if (label) floor = Math.min(floor, label.offsetTop);
       }
-      if (!pts.length) return;
-      const body = pts.some((p) => p.f > 1) ? pts.filter((p) => p.f > 1) : pts;
-      const left = Math.min(...body.map((p) => p.x)) - wd * 0.8;
-      const right = Math.max(...body.map((p) => p.x)) + wd * 0.8;
-      const palmTop = -H * 0.015; // 위쪽 악보나 안내를 가리지 않게 건반 안쪽에 둔다
-      const palmBottom = H * 0.12;
+      const known = Object.keys(xs).map(Number);
+      if (!known.length) return;
+      for (let f = 1; f <= 5; f++) {
+        if (xs[f]) continue;
+        const near = known.reduce((best, k) => (Math.abs(k - f) < Math.abs(best - f) ? k : best), known[0]);
+        xs[f] = { x: xs[near].x + (f - near) * whiteW, midi: null };
+      }
+
       const svg = s('svg', { class: 'kb-hand', width: inner.clientWidth, height: H });
-      for (const p of pts) {
-        const on = active === 'all' || active === p.f;
-        const thumbAside = p.f === 1 && body !== pts; // 엄지는 손바닥 옆에서 비스듬히 나온다
-        const line = { x1: thumbAside ? left + wd * 0.4 : p.x, y1: palmBottom - H * 0.03, x2: p.x, y2: p.y };
-        const g = s('g', { class: `kh-finger${on ? ' on' : ''}`, 'data-finger': p.f, 'data-midi': p.midi });
-        g.append(
-          s('line', { ...line, class: 'kh-edge', 'stroke-width': p.w + 6 }),
-          s('line', { ...line, class: 'kh-skin', 'stroke-width': p.w }),
-        );
-        if (on && active !== 'all') g.append(s('circle', { cx: p.x, cy: p.y, r: p.w * 0.78, class: 'kh-ring' }));
-        const t = s('text', { x: p.x, y: p.y, class: 'kh-num', 'font-size': p.w * 0.66 });
-        t.textContent = String(p.f);
-        g.append(t);
-        svg.append(g);
-      }
-      svg.append(s('rect', { x: left, y: palmTop, width: right - left, height: palmBottom - palmTop, rx: wd * 0.7, class: 'kh-palm' }));
+      ringTip = o.interactive ? drawHand(svg, { xs, whiteW, H, floor, active }) : (drawHand(svg, { xs, whiteW, H, floor, active }), null);
       inner.append(svg);
       handEl = svg;
     },

@@ -162,9 +162,13 @@ try {
     if (KEY_LESSONS[i].title === '다섯 손가락 자리') await shot('06-learn-five');
     if (KEY_LESSONS[i].title === '다섯 손가락 자리') {
       // 손 모양이 터치를 막지 않는지: 빛나는 손끝 자리를 그대로 눌러 본다
-      const tip = await js('(() => { const g = document.querySelector(".kh-finger.on text").getBoundingClientRect(); return [g.left + g.width / 2, g.top + g.height / 2]; })()');
+      const tip = await js('(() => { const g = document.querySelector(".kh-num.on").getBoundingClientRect(); return [g.left + g.width / 2, g.top + g.height / 2]; })()');
       await tapAt(tip[0], tip[1]);
       check('건반 위 손 모양은 터치를 막지 않는다(손끝 자리를 눌러도 건반이 눌린다)', (await js('document.querySelector(".kh-finger.on").dataset.finger')) === '2');
+      // 2번 손끝에서 오른쪽으로 치우쳐 검은 건반 위를 눌러도, 테두리 안이면 레로 인정한다.
+      const off = await js('(() => { const t = document.querySelector(".kh-num.on").getBoundingClientRect(); const k = document.querySelector(\'.kb-key[data-midi="62"]\').getBoundingClientRect(); const x = t.left + t.width / 2 + k.width * 0.27; const y = t.top + t.height / 2; return [x, y, document.elementFromPoint(x, y).closest(".kb-key").dataset.midi]; })()');
+      await tapAt(off[0], off[1]);
+      check('손끝 테두리 안은 검은 건반에 걸쳐도 그 손가락의 건반으로 인정한다', off[2] === '63' && (await js('document.querySelector(".kh-finger.on").dataset.finger')) === '3', JSON.stringify(off));
       await js('location.hash = "home"'); await sleep(200); await js('location.hash = "learn"'); await sleep(250);
     }
     const lesson = KEY_LESSONS[i];
@@ -173,9 +177,9 @@ try {
       const shown = await js('[document.querySelector(".kh-finger.on")?.dataset.finger, document.querySelector(".hand-finger.on")?.dataset.finger, document.querySelector(".kh-finger.on")?.dataset.midi]');
       check(`${lesson.title}: 첫 건반에 손가락 ${lesson.fingers[0]}번을 건반과 손 그림에 보여 준다`, shown[0] === String(lesson.fingers[0]) && shown[1] === String(lesson.fingers[0]) && shown[2] === String(lesson.task[0]), JSON.stringify(shown));
     } else {
-      check(`${lesson.title}: 건반 위에 다섯 손가락이 도~솔에 놓인다`, (await js('[...document.querySelectorAll(".kh-finger")].map(g => g.dataset.midi).join()')) === '60,62,64,65,67' && (await js('document.querySelectorAll(".hand-finger.on").length')) === 5);
+      check(`${lesson.title}: 건반 위에 다섯 손가락이 도~솔에 놓인다`, (await js('[...document.querySelectorAll(".kh-finger")].map(g => g.dataset.midi).sort().join()')) === '60,62,64,65,67' && (await js('document.querySelectorAll(".hand-finger.on").length')) === 5);
     }
-    if (lesson.title === '엄지 넣기') { await tapKey(64); check('엄지 넣기: 미 다음 파에 1번 손가락', (await js('document.querySelector(".kh-finger.on").dataset.finger + ":" + [...document.querySelectorAll(".kh-finger")].map(g => g.dataset.midi).join()')) === '1:65,67,69,71,72'); await shot('06b-learn-thumb'); await tapKey(65); await tap('.btn.go'); await sleep(200); continue; }
+    if (lesson.title === '엄지 넣기') { await tapKey(64); check('엄지 넣기: 미 다음 파에 1번 손가락', (await js('document.querySelector(".kh-finger.on").dataset.finger + ":" + [...document.querySelectorAll(".kh-finger")].map(g => g.dataset.midi).sort().join()')) === '1:65,67,69,71,72'); await shot('06b-learn-thumb'); await tapKey(65); await tap('.btn.go'); await sleep(200); continue; }
     for (const midi of KEY_LESSONS[i].task) await tapKey(midi);
     if (i === KEY_LESSONS.length - 1) await shot('07-learn-last');
     check(`건반 배우기 ${i + 1}단계를 마치면 다음 버튼이 켜진다`, !(await js('document.querySelector(".btn.go").disabled')));
